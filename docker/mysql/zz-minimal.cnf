@@ -1,0 +1,46 @@
+# Minimal-footprint MySQL configuration for this small auth API database.
+# Mounted read-only at /etc/mysql/conf.d/zz-minimal.cnf. The "zz-" prefix makes
+# it load after the image defaults so these values take effect.
+#
+# Stock MySQL 8.x reserves ~330-420 MB RSS at idle; these settings keep it
+# around 100-130 MB while still allowing a modest number of API connections.
+
+[mysqld]
+# Biggest saving: performance_schema preallocates hundreds of MB of internal
+# buffers at boot. It is not used by this app or by routine PDO queries.
+performance_schema = OFF
+
+# X Plugin listens on 33060 and allocates its own buffers. Not used here.
+mysqlx = OFF
+
+# No replicas or point-in-time recovery in this setup.
+skip-log-bin
+
+# InnoDB cache. Stock is 128M; the dataset here is tiny.
+innodb_buffer_pool_size = 32M
+innodb_buffer_pool_instances = 1
+innodb_log_buffer_size = 4M
+innodb_adaptive_hash_index = OFF
+
+# Per-connection buffers. Defaults assume 151 concurrent clients.
+max_connections = 30
+thread_cache_size = 4
+thread_stack = 192K
+sort_buffer_size = 256K
+join_buffer_size = 256K
+read_buffer_size = 128K
+read_rnd_buffer_size = 256K
+
+# Metadata/table caches sized for a handful of small tables.
+table_open_cache = 64
+table_open_cache_instances = 1
+# MySQL 8 enforces a minimum of 400 for table_definition_cache.
+table_definition_cache = 400
+
+# Large temp tables spill to disk instead of consuming heap.
+tmp_table_size = 16M
+max_heap_table_size = 16M
+
+# All application tables are InnoDB, so the MyISAM key cache can be tiny.
+key_buffer_size = 16K
+max_allowed_packet = 16M

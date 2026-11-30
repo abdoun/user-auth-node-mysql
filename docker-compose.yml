@@ -30,9 +30,12 @@ services:
       MYSQL_DATABASE: ${DB_NAME}
       MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASS}
+    # Hard cap so a misconfiguration cannot starve the rest of the host.
+    mem_limit: 256m
     volumes:
       - mysql_data:/var/lib/mysql
       - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./docker/mysql/zz-minimal.cnf:/etc/mysql/conf.d/zz-minimal.cnf:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
       interval: 10s
